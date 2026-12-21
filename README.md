@@ -44,6 +44,18 @@ for offense in &report.offenses {
 }
 ```
 
+To apply corrections yourself, ask for them and read the cop's mode:
+
+```rust
+let config = config.record_edits(true);
+let report = rbcop::lint(source, Path::new("/app/a.rb"), &config);
+for offense in &report.offenses {
+    // `edits` are byte ranges of `report.text`: (start, end, replacement).
+    let mode = config.autocorrect_mode(offense.cop); // Some(Mode::Safe) for -a, Some(Mode::All) for -A only
+}
+let catalog = rbcop::cops(); // every implemented cop, and whether it can correct
+```
+
 The API is on [docs.rs](https://docs.rs/rbcop). Any release before 1.0 may change it, so pin an exact version (`rbcop = "=0.4.0"`). A build that has another version of Prism cannot link rbcop.
 
 ## Usage

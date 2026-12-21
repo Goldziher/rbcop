@@ -420,3 +420,45 @@ fn threads_share_a_config() {
         }
     });
 }
+
+fn edits_of(config: &Config) -> Vec<Option<Vec<(usize, usize, String)>>> {
+    let report = lint(b"x = [1,2]\n", Path::new("/app/a.rb"), config);
+    let found: Vec<_> = report.offenses.into_iter().filter(|o| o.cop == "Layout/SpaceAfterComma").collect();
+    assert_eq!(found.len(), 1);
+    found.into_iter().map(|o| o.edits).collect()
+}
+
+#[test]
+fn edits_are_recorded_only_for_the_config_that_asks() {
+    let yaml = "AllCops:\n  DisabledByDefault: true\nLayout/SpaceAfterComma:\n  Enabled: true\n";
+    let config = Config::from_yaml(yaml, Path::new("/app/.rubocop.yml")).unwrap();
+    let recording = config.record_edits(true);
+    assert_eq!(edits_of(&config), [None]);
+    assert_eq!(edits_of(&recording), [Some(vec![(6, 7, ", ".to_string())])]);
+    assert_eq!(edits_of(&config), [None], "recording is not process-wide");
+    assert_eq!(edits_of(&recording.record_edits(false)), [None]);
+}
+
+#[test]
+fn autocorrect_mode_says_which_flag_corrects_a_cop() {
+    let config =
+        Config::from_yaml("Layout/TrailingWhitespace:\n  AutoCorrect: false\n", Path::new("/app/.rubocop.yml"))
+            .unwrap();
+    assert_eq!(config.autocorrect_mode("Layout/SpaceAfterComma"), Some(Mode::Safe));
+    assert_eq!(config.autocorrect_mode("Lint/BooleanSymbol"), Some(Mode::All), "SafeAutoCorrect: false");
+    assert_eq!(config.autocorrect_mode("Layout/TrailingWhitespace"), None, "AutoCorrect: false");
+    assert_eq!(config.autocorrect_mode("Metrics/MethodLength"), None, "no correction");
+    assert_eq!(config.autocorrect_mode("Made/Up"), None, "not implemented");
+}
+
+#[test]
+fn cops_lists_what_rbcop_implements() {
+    let all = rbcop::cops();
+    let find = |name: &str| all.iter().find(|c| c.name == name).map(|c| c.supports_autocorrect);
+    assert_eq!(find("Layout/SpaceAfterComma"), Some(true));
+    assert_eq!(find("Metrics/MethodLength"), Some(false));
+    assert_eq!(find("Made/Up"), None);
+    let mut names: Vec<_> = all.iter().map(|c| c.name).collect();
+    names.dedup();
+    assert_eq!(names.len(), all.len(), "each cop once");
+}

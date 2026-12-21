@@ -66,7 +66,7 @@ pub mod unified_diff;
 #[doc(hidden)]
 pub mod yaml;
 
-pub use api::{Config, Fixed, Report, autocorrect, lint};
+pub use api::{Config, CopInfo, Fixed, Report, autocorrect, cops, lint};
 pub use autocorrect::Mode;
 pub use cop::{Offense, Severity};
 

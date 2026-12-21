@@ -15,7 +15,10 @@ use std::sync::Arc;
 #[derive(Clone)]
 pub struct Config(Arc<Inner>);
 
+#[derive(Clone)]
 struct Inner {
+    /// Keep each offense's correction in `Offense::edits` ([`Config::record_edits`]).
+    record_edits: bool,
     cfg: Arc<Resolved>,
     /// What loading this config registered: the registry its files are linted with.
     loaded: Arc<Loaded>,
@@ -50,6 +53,29 @@ impl Config {
         &self.0.warnings
     }
 
+    /// This config, with every offense's correction kept in [`Offense::edits`] (byte ranges of
+    /// the source text, as the JSON formatter prints them) when `on`. Without it `edits` is None.
+    /// Only the calls made with the returned config record them.
+    #[must_use]
+    pub fn record_edits(&self, on: bool) -> Config {
+        Config(Arc::new(Inner { record_edits: on, ..(*self.0).clone() }))
+    }
+
+    /// The least [`Mode`](crate::Mode) under which [`autocorrect`] corrects offenses of `cop` with
+    /// this config: `Some(Mode::Safe)` when `-a` does, `Some(Mode::All)` when only `-A` does (a
+    /// cop whose `Safe` or `SafeAutoCorrect` is false), None when no mode does (the cop has no
+    /// correction, `AutoCorrect` turns it off, or rbcop does not implement it).
+    pub fn autocorrect_mode(&self, cop: &str) -> Option<crate::Mode> {
+        let registered = crate::cops::ALL.iter().find(|r| r.name == cop)?;
+        if !registered.cop.correctable() {
+            return None;
+        }
+        let settings = self.0.cfg.cop(cop);
+        [crate::Mode::Safe, crate::Mode::All]
+            .into_iter()
+            .find(|&mode| crate::autocorrect::cop_autocorrects(settings, mode))
+    }
+
     /// Whether `AllCops: Exclude` lists `path`. [`lint`] and [`autocorrect`] do not ask: a caller
     /// that finds files itself must.
     pub fn excludes(&self, path: &Path) -> bool {
@@ -62,7 +88,7 @@ impl Config {
         let loaded = Arc::new(Loaded::new());
         let (cfg, warnings) = cop_registry::scoped(&loaded, || resolve(&path, text))
             .map_err(|e| e.strip_prefix("Error: ").unwrap_or(&e).to_string())?;
-        Ok(Config(Arc::new(Inner { cfg, loaded, warnings })))
+        Ok(Config(Arc::new(Inner { record_edits: false, cfg, loaded, warnings })))
     }
 
     /// The report, and under `mode` the corrected source: on a thread with the stack deep nesting
@@ -84,12 +110,14 @@ impl Config {
         let cfg = &*self.0.cfg;
         let display = config::relative_path(path, &config::cwd());
         let selected = |cop: &str| selected(cfg, cop);
-        let (file, corrected, looped) = cop_registry::scoped(&self.0.loaded, || match mode {
-            None => (runner::inspect_bytes(path, &display, source.to_vec(), cfg, &selected), None, None),
-            Some(mode) => {
-                let c = crate::autocorrect::correct_bytes(path, &display, source.to_vec(), cfg, &selected, mode);
-                (c.report, c.source, c.error)
-            }
+        let (file, corrected, looped) = crate::cop::with_recorded_edits(self.0.record_edits, || {
+            cop_registry::scoped(&self.0.loaded, || match mode {
+                None => (runner::inspect_bytes(path, &display, source.to_vec(), cfg, &selected), None, None),
+                Some(mode) => {
+                    let c = crate::autocorrect::correct_bytes(path, &display, source.to_vec(), cfg, &selected, mode);
+                    (c.report, c.source, c.error)
+                }
+            })
         });
         let mut errors: Vec<String> =
             runner::take_file_errors().into_iter().filter(|(_, warning)| !warning).map(|(e, _)| e).collect();
@@ -128,6 +156,23 @@ fn resolve(path: &Path, text: Option<Arc<str>>) -> Result<(Arc<Resolved>, Vec<St
         warnings.push(format!("{}: cops in the Ruby files it requires are not run", config::ruby_path(path)));
     }
     Ok((cfg, warnings))
+}
+
+/// A cop rbcop implements.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct CopInfo {
+    /// The qualified name, `Style/StringLiterals`.
+    pub name: &'static str,
+    /// Whether the cop can correct its offenses (`[Correctable]`), under some config.
+    /// [`Config::autocorrect_mode`] says whether, and under which mode, with a given config.
+    pub supports_autocorrect: bool,
+}
+
+/// Every cop rbcop implements, sorted by department then file name: the cops of RuboCop and of
+/// the plugins rbcop has built in.
+pub fn cops() -> Vec<CopInfo> {
+    crate::cops::ALL.iter().map(|r| CopInfo { name: r.name, supports_autocorrect: r.cop.correctable() }).collect()
 }
 
 /// What [`lint`] found in one file.
