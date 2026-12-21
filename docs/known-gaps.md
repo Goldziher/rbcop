@@ -99,6 +99,12 @@ worktree's `.gitattributes` still apply. Those are files the user, not an MCP cl
 
 ## Deliberate differences from RuboCop
 
+- rbcop parses with Prism 2.3.0, RuboCop 1.92.2 with the `prism` 1.9.0 gem. Where a file has a syntax
+  error, Prism 2.x recovers differently, so the follow-up `Lint/Syntax` diagnostics after the first
+  error can differ from RuboCop's (for example `unexpected token )` where RuboCop prints
+  `expected a => between the hash key and value`); the first error and its position match. The
+  recordings of `tests/scenarios/numblock_itblock_not_block` and `tests/autocorrect/fuzz` hold rbcop's
+  output for those lines. Valid files are unaffected.
 - The JSON formatter's `metadata` names Ruby 4.0.6 (`ruby_version`, `ruby_patchlevel` 0), the Ruby
   rbcop's RuboCop recordings use (`.ruby-version`): rbcop runs no Ruby to ask. `ruby_platform` is
   the running OS's.
