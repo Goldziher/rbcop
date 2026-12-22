@@ -149,6 +149,8 @@ RBCOP_CORPUS=<corpus dir> RBCOP_ORACLE=<oracle dir> RUBOCOP=<rubocop 1.92.2> scr
 
 [docs/porting-cops.md](docs/porting-cops.md) describes how a cop is ported and checked, including how the corpora and oracles are laid out. [docs/rubocop-config-semantics.md](docs/rubocop-config-semantics.md) describes the configuration rules `src/config/` follows. [docs/upgrading-rubocop.md](docs/upgrading-rubocop.md) is the process for moving to a new RuboCop release.
 
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers the pinned toolchain (mise), polylint, the git hooks, the AI-assistant configuration and commit conventions.
+
 ## License and credits
 
 rbcop is released under the MIT license (see `LICENSE`).
