@@ -598,10 +598,21 @@ fn investigate(
     } else if !too_deep() {
         // Prism 2.x leaves some Onigmo compile errors (look-behind patterns) to Ruby's own regexp
         // compiler; RuboCop's Prism reports them, on the literal.
-        let reported: Vec<usize> = errors.iter().map(|e| e.0).collect();
-        errors.extend(
-            crate::syntax::regexp_compile_errors(&result.node(), text).into_iter().filter(|e| !reported.contains(&e.0)),
-        );
+        // Prism 1.9's `empty char-class` has no source suffix, and Prism 2.x lacks it for `/[]a]/`.
+        for e in errors.iter_mut().filter(|e| e.2.starts_with("empty char-class: ")) {
+            e.2 = "empty char-class".to_string();
+        }
+        let node = result.node();
+        // Prism 1.9 reports these in place of any other error at the `return`.
+        let lambda_returns = crate::syntax::lambda_parameter_returns(&node);
+        errors.retain(|e| !lambda_returns.iter().any(|r| r.0 == e.0));
+        errors.extend(lambda_returns);
+        let mut reported: Vec<usize> = errors.iter().map(|e| e.0).collect();
+        let empty_classes = crate::syntax::empty_char_class_errors(&node, text);
+        errors.extend(empty_classes.into_iter().filter(|e| !reported.contains(&e.0)));
+        reported = errors.iter().map(|e| e.0).collect();
+        errors
+            .extend(crate::syntax::regexp_compile_errors(&node, text).into_iter().filter(|e| !reported.contains(&e.0)));
         errors.sort_by_key(|e| e.0);
     }
     // Pattern variable names the parser gem's builder rejects, only reached when Prism found no
@@ -1692,9 +1703,10 @@ pub fn tolerated(
         || (kind == "parameter_numbered_reserved" && target_ruby < 3.0)
         || ((kind.starts_with("numbered_parameter_") || kind == "expression_not_writable_numbered")
             && target_ruby < 2.7)
-        // Prism 2.x rejects `CONST ||= 1` in a def too; the parser gem's simulation reports it
-        // (`legacy_syntax::diagnostics`), with its own recovery.
-        || (parser_gem && kind == "write_target_in_method" && is_constant_op_assign(text, e.location().start_offset()))
+        // Prism 2.x rejects `CONST ||= 1` in a def too, which RuboCop 1.92.2 (Prism 1.9) accepts from
+        // 3.3 on; below 3.3 the parser gem's simulation reports it (`legacy_syntax::diagnostics`),
+        // with its own recovery.
+        || (kind == "write_target_in_method" && is_constant_op_assign(text, e.location().start_offset()))
         || (parser_gem && e.message().starts_with(b"unterminated heredoc; can't find string \"\"") && {
             // The parser gem ends the heredoc at the empty line after a final newline (a line of
             // spaces and tabs before it is rewritten into an empty line by `parse_for_target`).
