@@ -1,0 +1,30 @@
+# polylint (`poly`): the per-file lint tier for Rust, TOML, YAML, Markdown, shell, Ruby and workflow
+# files. Cargo fmt, clippy and the tests stay in ci.yml.
+# The poly version is pinned in mise.toml; keep the two in step.
+name: poly
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: poly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: polylint/polylint@9e385db28fb59cee8d0a9b6036845deb771c64f4 # v0.38.0
+        with:
+          version: 0.38.0
+      - name: Lint
+        run: poly lint --workspace never .

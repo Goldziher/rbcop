@@ -1,0 +1,21 @@
+# One pinned toolchain for contributors and CI. Rust comes from rust-toolchain.toml (rustup) and Ruby
+# from .ruby-version; mise pins the tools that have no such file.
+[settings]
+lockfile = true
+lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64"]
+
+[tools]
+"github:polylint/polylint" = "0.38.0"
+"github:Goldziher/ai-rulez" = "5.18.0"
+
+[tasks.setup]
+description = "Install the pinned tools and the git hooks"
+run = ["mise install", "poly hooks install"]
+
+[tasks.lint]
+description = "Lint every language in the repository (per-file tier; clippy and tests stay in scripts/ci.sh)"
+run = "poly lint --workspace never ."
+
+[tasks.ai-rulez]
+description = "Regenerate the AI-assistant files from .ai-rulez/ and refresh the lock"
+run = ["ai-rulez generate --yes", "ai-rulez lock"]
