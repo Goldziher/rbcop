@@ -83,8 +83,23 @@ pub fn record_edits() {
     RECORD_EDITS.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
+thread_local! {
+    static THREAD_RECORDS_EDITS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `f` with this thread recording every offense's correction, for one library call
+/// ([`crate::Config::record_edits`]) instead of the process-wide [`record_edits`].
+pub(crate) fn with_recorded_edits<T>(on: bool, f: impl FnOnce() -> T) -> T {
+    let before = THREAD_RECORDS_EDITS.replace(on);
+    let result = f();
+    THREAD_RECORDS_EDITS.set(before);
+    result
+}
+
 pub fn recording_edits() -> bool {
-    RECORD_EDITS.load(std::sync::atomic::Ordering::Relaxed) || crate::helpers::lsp::serving()
+    RECORD_EDITS.load(std::sync::atomic::Ordering::Relaxed)
+        || THREAD_RECORDS_EDITS.get()
+        || crate::helpers::lsp::serving()
 }
 
 /// A heredoc's body lines, `first..terminator` (1-based), and its closing delimiter.
