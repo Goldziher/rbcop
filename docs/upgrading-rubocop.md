@@ -147,7 +147,7 @@ In the same change as the ports and recordings:
 - `config/default.yml`: copy the new release's file verbatim.
 - The version named in prose and comments: grep every past target, not only the previous one
   (`git grep -nE '1\.91\.0|1\.92\.1|<old>'`; earlier upgrades left older ones behind) in README.md,
-  CLAUDE.md, action.yml, packaging/gem/rbcop.gemspec, packaging/homebrew/rbcop.rb.in, docs/*.md and
+  .ai-rulez/context/rbcop.md, action.yml, packaging/gem/rbcop.gemspec, packaging/homebrew/rbcop.rb.in, docs/*.md and
   script headers. Comments that describe what the old release did stay as history only where they
   explain a known gap.
 - docs/plugins.md if a plugin pin moved, and its "newest release that supports RuboCop X.Y.Z" text.
