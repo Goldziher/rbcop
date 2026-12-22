@@ -1,0 +1,42 @@
+# ai-rulez.lock: pins remote includes, installed skills and authored content. Commit this file.
+# Refresh it with `ai-rulez lock`; `ai-rulez generate --locked` fails when it is stale.
+
+version = 1
+ai_rulez_version = '5.18.0'
+scope = 'all'
+outputs_pinned = true
+tree = 'sha256:0091c58e9a3aa4376b6a9b089dee4ece3f18a9b582feaa0337e186ef066aeb96'
+
+[[item]]
+kind = 'context'
+id = 'rbcop'
+path = 'context/rbcop.md'
+digest = 'sha256:4470a12ed247cbbb2618c72a5d04429d0fb5af0ff14268dad51d2f92b35deb61'
+
+[[item]]
+kind = 'rule'
+id = 'commits-and-secrets'
+path = 'rules/commits-and-secrets.md'
+digest = 'sha256:148f52d3d594bfe502fe33049b71c92a75bb94f8554c5175303e249b6b714cda'
+
+[[item]]
+kind = 'rule'
+id = 'cop-conventions'
+path = 'rules/cop-conventions.md'
+digest = 'sha256:8acdf5293a8221f2bed43c01e12e931b5795466d9df972a2b00634fed0578be2'
+
+[[output]]
+path = '.codex/config.toml'
+digest = 'sha256:d2397ed2616f5ff1f66eca50126104549598c738c1bc22e9ea995c527abef087'
+
+[[output]]
+path = '.mcp.json'
+digest = 'sha256:d990fadc55be4765168962ab087170d50a9b881f47f399fb6c46e1eade31c025'
+
+[[output]]
+path = 'AGENTS.md'
+digest = 'sha256:74dc6ce2855c8b99d90684ae01c6135311c6e0975eaa5f7b89b857079f6957a9'
+
+[[output]]
+path = 'CLAUDE.md'
+digest = 'sha256:2e29c587e15fe328708fa31e972ad420cae7818cddccc5a646c267aad8018f09'

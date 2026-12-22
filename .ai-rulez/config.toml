@@ -1,0 +1,9 @@
+version = "5.0"
+name = "rbcop"
+description = "RuboCop reimplemented in Rust, aiming for byte-identical output."
+gitignore = true
+
+presets = ["claude", "codex"]
+
+[session_start]
+generate = false

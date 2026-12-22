@@ -22,8 +22,10 @@ lint = true
 cargo = false
 commit = { stages = ["commit-msg"] }
 
-# Regenerate AI-assistant files when their source changes: fails when .ai-rulez/ and the generated
-# files disagree. Needs ai-rulez on PATH (mise install).
+# Validates the ai-rulez sources when they change. A whole-project check, so it gets no file arguments.
+# The generated files are git-ignored, so a staged snapshot has none to compare; CI-side drift is caught
+# by `ai-rulez generate --check`. Needs ai-rulez on PATH (mise install).
 [hooks.pre-commit.commands.ai-rulez]
-run = "ai-rulez generate --check --yes"
+run = "ai-rulez validate"
 files = ".ai-rulez/**"
+workspace = true
